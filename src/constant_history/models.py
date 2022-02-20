@@ -1,7 +1,10 @@
+"""Modelos de datos Pydantic para el corpus metrológico / Pydantic data models for the metrological corpus."""
+
 from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional, Union, Literal
 from decimal import Decimal
 import datetime
+
 
 class Reference(BaseModel):
     id: str
@@ -12,10 +15,12 @@ class Reference(BaseModel):
     url: Optional[str] = None
     notes: Optional[str] = None
 
+
 class Institution(BaseModel):
     id: str
     name: str
     country: Optional[str] = None
+
 
 class DatePrecision(BaseModel):
     year: int
@@ -24,13 +29,14 @@ class DatePrecision(BaseModel):
 
     def to_date(self) -> datetime.date:
         return datetime.date(self.year, self.month or 1, self.day or 1)
-        
+
     def to_float_year(self) -> float:
         if self.month is None:
             return float(self.year)
         if self.day is None:
             return self.year + (self.month - 1) / 12.0
         return self.year + (self.month - 1) / 12.0 + (self.day - 1) / 365.25
+
 
 class BaseEvent(BaseModel):
     id: str
@@ -39,6 +45,7 @@ class BaseEvent(BaseModel):
     constant_id: str
     source_id: str
     notes: Optional[str] = None
+
 
 class Measurement(BaseEvent):
     type: Literal["measurement"] = "measurement"
@@ -51,12 +58,13 @@ class Measurement(BaseEvent):
     original_value: Optional[str] = None
     original_unit: Optional[str] = None
     is_superseded: bool = False
-    
-    @field_validator('uncertainty')
+
+    @field_validator("uncertainty")
     def check_uncertainty(cls, v):
         if v is not None and v < 0:
-            raise ValueError("Uncertainty cannot be negative")
+            raise ValueError("La incertidumbre no puede ser negativa / Uncertainty cannot be negative")
         return v
+
 
 class RecommendedValue(BaseEvent):
     type: Literal["recommended"] = "recommended"
@@ -66,12 +74,13 @@ class RecommendedValue(BaseEvent):
     unit: str
     uncertainty: Decimal
     relative_uncertainty: Decimal
-    
-    @field_validator('uncertainty')
+
+    @field_validator("uncertainty")
     def check_uncertainty(cls, v):
         if v < 0:
-            raise ValueError("Uncertainty cannot be negative")
+            raise ValueError("La incertidumbre no puede ser negativa / Uncertainty cannot be negative")
         return v
+
 
 class DefinitionEvent(BaseEvent):
     type: Literal["definition"] = "definition"
@@ -80,7 +89,9 @@ class DefinitionEvent(BaseEvent):
     unit: str
     exact: Literal[True] = True
 
+
 Event = Union[Measurement, RecommendedValue, DefinitionEvent]
+
 
 class Constant(BaseModel):
     id: str
@@ -89,7 +100,8 @@ class Constant(BaseModel):
     category: str
     description: str
     aliases: List[str] = []
-    
+
+
 class Corpus(BaseModel):
     constants: List[Constant]
     events: List[Event]
